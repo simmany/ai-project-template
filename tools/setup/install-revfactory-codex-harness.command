@@ -90,14 +90,6 @@ Codex용 하네스는 쓰는 동안에도 Python 3.11 이상으로 도우미 스
   2) Python: https://www.python.org/downloads/ 에서 받아 설치"
 fi
 
-# ④ 참고: 하네스의 도우미 스크립트는 python3 이라는 이름으로 실행됩니다.
-if [ "$code" -eq 0 ] && [ -n "$YES$(tty -s && echo t)" ]; then
-  path=$(command -v python3 2>/dev/null)
-  if [ -n "$path" ] && { [ "$path" != /usr/bin/python3 ] || xcode-select -p >/dev/null 2>&1; } \
-     && ! "$path" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1; then
-    printf '\n참고: 이 컴퓨터의 python3(%s)은 3.11보다 낮습니다.\n' "$("$path" --version 2>&1)"
-    printf '      Codex용 하네스의 도우미 스크립트(python3 .agents/skills/harness/scripts/...)가 실패할 수 있습니다.\n'
-  fi
-fi
+# 쓰는 동안의 python3이 3.11보다 낮은지는 install-revfactory-codex-harness.py가 미리보기와 설치 끝에 알려 줍니다.
 wait_enter
 exit $code

@@ -23,6 +23,7 @@ import tempfile
 from pathlib import Path
 
 REPO_URL = "https://github.com/revfactory/harness.git"
+USAGE = "사용법: py install-revfactory-harness.py [프로젝트 경로] [--yes]"
 
 # 원본 안의 스킬 폴더 → 프로젝트에 복사할 위치
 SKILLS = {
@@ -38,6 +39,14 @@ def stop(message):
 
 
 def main():
+    # 출력 순서를 맞추고, 한글을 쓸 수 없는 출력(영문 Windows에서 출력을 넘겨받을 때 등)에서는 UTF-8로 내보냅니다.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            "한글".encode(stream.encoding)
+            stream.reconfigure(line_buffering=True, errors="replace")
+        except (UnicodeError, LookupError, TypeError):
+            stream.reconfigure(line_buffering=True, encoding="utf-8", errors="replace")
+
     # ① 준비물 점검
     if sys.version_info < (3, 10):
         stop("Python 3.10 이상이 필요합니다.")
@@ -45,11 +54,13 @@ def main():
         stop("Git이 필요합니다.")
 
     # ② 설치할 폴더 확인 (경로를 안 주면 이 파일이 들어 있는 프로젝트, 그 밖에는 지금 터미널이 있는 폴더)
-    sys.stdout.reconfigure(line_buffering=True)  # 에이전트가 실행할 때도 안내와 오류의 출력 순서가 맞게
     yes = "--yes" in sys.argv[1:]
     args = [a for a in sys.argv[1:] if a != "--yes"]
-    if len(args) > 1:
-        stop("사용법: py install-revfactory-harness.py [프로젝트 경로] [--yes]")
+    if "-h" in args or "--help" in args:
+        print(__doc__)
+        return
+    if len(args) > 1 or any(a.startswith("-") for a in args):
+        stop(USAGE)
     here = Path(__file__).resolve().parent
     default = here.parents[1] if here.parts[-2:] == ("tools", "setup") else Path(".")
     target = Path(args[0] if args else default).expanduser().resolve()
@@ -93,6 +104,12 @@ def main():
         result = subprocess.run(["git", "clone", "--depth", "1", "-c", "core.autocrlf=false", REPO_URL, str(source)])
         if result.returncode != 0:
             stop("원본 다운로드에 실패했습니다. 프로젝트는 변경되지 않았습니다.")
+        version = subprocess.run(["git", "-C", str(source), "log", "-1", "--format=%h (%cd)", "--date=short"],
+                                 capture_output=True, text=True).stdout.strip()
+        print(f"\n받은 원본 버전: {version}")
+        for origin in SKILLS:
+            if not (source / origin / "SKILL.md").is_file():
+                stop(f"원본에 {origin}/SKILL.md 가 없습니다. 원본의 구성이 바뀐 것 같습니다. 프로젝트는 변경되지 않았습니다.")
         try:
             for origin, destination in SKILLS.items():
                 shutil.copytree(source / origin, target / destination)

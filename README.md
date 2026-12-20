@@ -1,4 +1,4 @@
-# AI 프로젝트 템플릿 · v1.11.0
+# AI 프로젝트 템플릿 · v1.11.1
 
 **같은 “초안 작성해”라도 어떤 자료와 판단 기준을 준비했는지에 따라 결과가 달라집니다.** 이 폴더는 사람의 업무 방식을 기록하고, AI가 실제로 무엇을 반영했는지 대조할 수 있게 해 줍니다. 문서 작성, 조사, 분석, 코딩과 업무 자동화에 함께 씁니다.
 
@@ -69,6 +69,6 @@
 | [7. 맥락과 기억](help/step7_context-memory.md) | 이어 하기와 새로 실행하기 구분 |
 | [8. 개인 에이전트](help/step8_personal-agent.md) | 권한 등록, 확인·위임·후속 조치 |
 
-[문제 해결](help/troubleshooting.md) · [v1.10에서 옮기기](help/migration.md) · [실습 프로젝트](help/practice/README.md) · [산업 동향 보고서 예시](help/research-example.md) · [개편 설계안 최종본](help/ai-project-template_개편_설계안_v1.11.0.md) · [대화 도해 모음](help/mermaid.md) · [패키지 검증](help/verification.md)
+[문제 해결](help/troubleshooting.md) · [v1.10에서 옮기기](help/migration.md) · [실습 프로젝트](help/practice/README.md) · [산업 동향 보고서 예시](help/research-example.md) · [개편 설계안 최종본](help/design-v1.11.0.md) · [대화 도해 모음](help/mermaid.md) · [패키지 검증](help/verification.md)
 
-[원본 프로젝트](https://github.com/simmany/ai-project-template) · v1.10 기반의 v1.11.0 배포용 폴더 · [MIT License](LICENSE) · Copyright © 2026 Su-Ho Yoo
+[원본 프로젝트](https://github.com/simmany/ai-project-template) · v1.10 기반의 v1.11.1 배포용 폴더 · [MIT License](LICENSE) · Copyright © 2026 Su-Ho Yoo

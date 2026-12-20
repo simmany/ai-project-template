@@ -40,39 +40,47 @@ let rows = [];
 
 // UTF-8이 아니면 한국어 엑셀 CSV(cp949)로 읽는다
 function decode(buffer) {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    return new TextDecoder("euc-kr").decode(buffer);
+  for (const encoding of ["utf-8", "euc-kr"]) {
+    try {
+      return new TextDecoder(encoding, { fatal: true }).decode(buffer);
+    } catch { /* 다음 인코딩으로 읽어 본다 */ }
   }
+  throw new Error("파일 인코딩을 알 수 없습니다.");
 }
 
-// 따옴표 안의 쉼표·줄바꿈까지 처리하는 작은 CSV 파서
+// 따옴표 안의 쉼표·줄바꿈까지 처리하는 작은 CSV 파서. 빈 줄은 건너뛴다
 function parseCSV(text) {
   const result = [];
   let row = [];
   let field = "";
   let quoted = false;
+  let closed = false; // 따옴표로 감싼 필드가 방금 닫혔다
+  const endRow = () => {
+    if (row.length > 0 || field !== "" || closed) { row.push(field); result.push(row); }
+    row = []; field = ""; closed = false;
+  };
   text = text.replace(/^\uFEFF/, "");
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (quoted) {
       if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') quoted = false;
+      else if (c === '"') { quoted = false; closed = true; }
       else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") { row.push(field); field = ""; }
-    else if (c === "\n") { row.push(field); result.push(row); row = []; field = ""; }
-    else if (c !== "\r") field += c;
+    } else if (c === ",") { row.push(field); field = ""; closed = false; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; endRow(); }
+    else if (closed) throw new Error("닫는 따옴표 뒤에는 쉼표나 줄바꿈이 와야 합니다.");
+    else if (c === '"' && field === "") quoted = true; // 필드 가운데의 따옴표는 글자로 둔다
+    else field += c;
   }
   if (quoted) throw new Error("따옴표가 닫히지 않았습니다.");
-  if (field !== "" || row.length > 0 || text.endsWith('""')) { row.push(field); result.push(row); }
+  endRow();
   return result;
 }
 
 function toCSV(data) {
   const cell = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  return data.map((r) => r.map(cell).join(",")).join("\r\n");
+  // 빈 값 하나뿐인 행은 ""로 쓴다 (빈 줄로 쓰면 다시 열 때 사라진다)
+  return data.map((r) => r.map(cell).join(",") || '""').join("\r\n");
 }
 
 function filtered() {

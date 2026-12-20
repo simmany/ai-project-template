@@ -23,6 +23,8 @@ set "TARGET_ARG="
 if "%~1"=="" goto args_done
 set "NO_ARGS=0"
 if /i "%~1"=="--yes" goto arg_yes
+set "ARG=%~1"
+if "%ARG:~0,1%"=="-" goto usage
 if defined TARGET_ARG goto usage
 set "TARGET_ARG=%~1"
 shift
@@ -94,12 +96,16 @@ rem (6) Download the source into a temporary folder and copy the skills
 set "TEMP_DIR=%TEMP%\harness-%RANDOM%%RANDOM%"
 git clone --depth 1 -c core.autocrlf=false "%REPO_URL%" "%TEMP_DIR%\harness"
 if errorlevel 1 goto clone_failed
+git -C "%TEMP_DIR%\harness" log -1 "--format=Source version: %%h (%%cd)" --date=short
+if not exist "%TEMP_DIR%\harness\skills\harness\SKILL.md" goto source_changed
+if not exist "%TEMP_DIR%\harness\skills\evolve\SKILL.md" goto source_changed
 robocopy "%TEMP_DIR%\harness\skills\harness" "%TARGET%\.claude\skills\harness" /E /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 goto copy_failed
 robocopy "%TEMP_DIR%\harness\skills\evolve" "%TARGET%\.claude\skills\harness-evolve" /E /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 goto copy_failed
 if "%MAKE_CLAUDE_MD%"=="1" (echo @AGENTS.md)> "%TARGET%\CLAUDE.md"
 rmdir /s /q "%TEMP_DIR%" >nul 2>nul
+if "%MAKE_CLAUDE_MD%"=="1" if not exist "%TARGET%\CLAUDE.md" goto claude_md_failed
 
 rem (7) Check that each copied skill has SKILL.md
 if not exist "%TARGET%\.claude\skills\harness\SKILL.md" goto check_failed
@@ -134,6 +140,17 @@ goto end_fail
 rmdir /s /q "%TEMP_DIR%" >nul 2>nul
 echo.
 echo Download failed. Nothing was changed.
+goto end_fail
+:source_changed
+rmdir /s /q "%TEMP_DIR%" >nul 2>nul
+echo.
+echo The downloaded source has no skills\harness\SKILL.md or skills\evolve\SKILL.md.
+echo Its layout may have changed. Nothing was changed.
+goto end_fail
+:claude_md_failed
+echo.
+echo Installed, but CLAUDE.md could not be created.
+echo Create a file named CLAUDE.md in the project folder with the single line @AGENTS.md
 goto end_fail
 :copy_failed
 rmdir /s /q "%TEMP_DIR%" >nul 2>nul

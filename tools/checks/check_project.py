@@ -10,6 +10,7 @@ TITLES = ["# 목표 (Objective)", "# 참고 자료 (Context)", "# 요청 사항 
 APPLIED = "### 적용한 컨텍스트 (Applied Context)"
 FIELDS = [APPLIED, "### 수행 내용", "### 주요 판단과 이유", "### 처리 결과",
           "### 결과물", "### 검증 결과", "### 남은 일"]
+DATE = r"\d{4}-\d{2}-\d{2}"  # 이어 적은 기록의 제목에 붙는 날짜
 
 
 def visible(text):
@@ -83,28 +84,35 @@ def check(root):
         if TITLES[-1] not in lines:
             continue
         numbers = [int(m[1]) for s in lines[lines.index(TITLES[-1])+1:]
-                   for m in [re.match(r"^(\d+)[.)]\s+\S", s)] if m]
+                   for m in [re.match(r"^(\d+)[.)](?:\s+\S|$)", s)] if m]
         if not numbers or len(numbers) != len(set(numbers)) or 0 in numbers:
             problem(path, "요청 번호를 확인하세요.")
         recorded = set()
         if key in results:
             res, rows = results[key]
-            if not rows or rows[0] != "# 처리 결과 (Process & Result)":
+            if next((s for s in rows if s), "") != "# 처리 결과 (Process & Result)":
                 problem(res, "처리 결과 제목을 확인하세요.")
             starts = [i for i, s in enumerate(rows) if s.startswith("## ")]
             if not starts:
                 problem(res, "요청별 처리 기록이 없습니다.")
             for i, j in zip(starts, starts[1:] + [len(rows)]):
                 hit = re.fullmatch(r"## 요청(\d+)", rows[i])
+                again = re.match(r"## 요청(\d+)\D.*" + DATE, rows[i])
+                if again and int(again[1]) in recorded:  # 날짜를 붙여 이어 적은 기록
+                    if not any(s.strip() and not s.startswith("#") for s in rows[i+1:j]):
+                        problem(res, rows[i] + " · 이어 적은 내용이 없습니다.")
+                    continue
                 if not hit or int(hit[1]) not in numbers or int(hit[1]) in recorded:
                     problem(res, rows[i] + " · 요청 번호가 없거나 겹칩니다.")
                     continue
                 recorded.add(int(hit[1]))
                 block = rows[i+1:j]
-                positions = [x for x, s in enumerate(block) if s.startswith("### ")]
+                marks = [x for x, s in enumerate(block) if s.startswith("### ")]
+                positions = [x for x in marks if not re.search(DATE, block[x])]
                 if [block[x] for x in positions] != FIELDS:
                     problem(res, rows[i] + " · RES 양식의 항목과 순서를 확인하세요.")
-                for x, y in zip(positions, positions[1:] + [len(block)]):
+                for x in marks:
+                    y = next((m for m in marks if m > x), len(block))
                     if not any(line.strip() and not line.startswith("#") for line in block[x+1:y]):
                         problem(res, rows[i] + " · 빈 항목 " + block[x])
         missing = sorted(set(numbers) - recorded)

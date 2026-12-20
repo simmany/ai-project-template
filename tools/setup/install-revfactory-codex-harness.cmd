@@ -42,6 +42,7 @@ set "UV="
 where uv >nul 2>nul
 if not errorlevel 1 set "UV=uv"
 if not defined UV if exist "%USERPROFILE%\.local\bin\uv.exe" set "UV=%USERPROFILE%\.local\bin\uv.exe"
+if not defined UV if exist "%USERPROFILE%\.cargo\bin\uv.exe" set "UV=%USERPROFILE%\.cargo\bin\uv.exe"
 if not defined UV goto no_python
 echo uv: %UV%
 "%UV%" run --python ">=3.11" "%PY_FILE%" %*

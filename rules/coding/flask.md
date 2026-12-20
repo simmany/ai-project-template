@@ -55,7 +55,8 @@ if __name__ == "__main__":
   <ul id="list"></ul>
 
 <script>
-document.querySelector("#run").addEventListener("click", async () => {
+const run = document.querySelector("#run");
+run.addEventListener("click", async () => {
   const message = document.querySelector("#message");
   const list = document.querySelector("#list");
   list.replaceChildren();
@@ -66,18 +67,26 @@ document.querySelector("#run").addEventListener("click", async () => {
   }
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/clean", { method: "POST", body: form });
-  const data = await res.json();
-  if (!res.ok) {
-    message.textContent = data.error;
-    return;
+  message.textContent = "정리하는 중입니다"; // 이전 결과 문구를 지운다
+  run.disabled = true;
+  try {
+    const res = await fetch("/api/clean", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) {
+      message.textContent = data.error;
+      return;
+    }
+    message.textContent = `${data.count}행 정리됨`;
+    list.replaceChildren(...data.rows.map((row) => {
+      const li = document.createElement("li");
+      li.textContent = row.title; // 데이터는 textContent로 넣는다
+      return li;
+    }));
+  } catch { // 연결이 끊겼거나 응답이 JSON이 아닐 때
+    message.textContent = "서버가 응답하지 않거나 응답을 읽을 수 없습니다";
+  } finally {
+    run.disabled = false;
   }
-  message.textContent = `${data.count}행 정리됨`;
-  list.replaceChildren(...data.rows.map((row) => {
-    const li = document.createElement("li");
-    li.textContent = row.title; // 데이터는 textContent로 넣는다
-    return li;
-  }));
 });
 </script>
 </body>

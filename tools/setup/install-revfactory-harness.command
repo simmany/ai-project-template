@@ -103,6 +103,10 @@ trap 'rm -rf "$TEMP_DIR"' EXIT
 SOURCE="$TEMP_DIR/harness"
 COPY_HINT="AI 에이전트가 실행했다면, 에이전트의 샌드박스가 .claude 폴더에 쓰는 것을 막았을 수 있습니다. 이 파일을 터미널에서 직접 실행하세요."
 git clone --depth 1 -c core.autocrlf=false "$REPO_URL" "$SOURCE" || stop "원본 다운로드에 실패했습니다. 프로젝트는 변경되지 않았습니다."
+printf '\n받은 원본 버전: %s\n' "$(git -C "$SOURCE" log -1 --format='%h (%cd)' --date=short 2>/dev/null)"
+for origin in "${SOURCES[@]}"; do
+  [ -f "$SOURCE/$origin/SKILL.md" ] || stop "원본에 $origin/SKILL.md 가 없습니다. 원본의 구성이 바뀐 것 같습니다. 프로젝트는 변경되지 않았습니다."
+done
 mkdir -p "$TARGET/.claude/skills" || stop "파일을 복사하지 못했습니다: $TARGET/.claude/skills
 $COPY_HINT"
 i=0

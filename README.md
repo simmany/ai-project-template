@@ -1,67 +1,74 @@
-# ai-project-template
+# AI 프로젝트 템플릿 · v1.11.0
 
-AI 에이전트에게 일을 맡길 때 쓰는 작업 폴더입니다. 에이전트는 대화만 하는 챗봇과 달리, 내 폴더의 파일을 읽고 쓰면서, 일을 해 주는 AI입니다. 이 폴더에는 일하는 법(`AGENTS.md`)과, 규칙, 자료, 작업 흐름, 결과물, AI의 작업실을 나눠 담는 다섯 개의 폴더가 들어 있어서, 에이전트에게 폴더를 열어 주면 같은 규칙으로 일하고 기록을 남깁니다. 개발자가 아니어도 쓸 수 있습니다.
+**같은 “초안 작성해”라도 어떤 자료와 판단 기준을 준비했는지에 따라 결과가 달라집니다.** 이 폴더는 사람의 업무 방식을 기록하고, AI가 실제로 무엇을 반영했는지 대조할 수 있게 해 줍니다. 문서 작성, 조사, 분석, 코딩과 업무 자동화에 함께 씁니다.
 
-## 시작하기
+## 3분 안에 시작하기
 
-1. 받기: [저장소](https://github.com/simmany/ai-project-template) 첫 화면의 초록색 **Code** 버튼을 누르고 **Download ZIP**을 고릅니다([바로 받기](https://github.com/simmany/ai-project-template/archive/refs/heads/main.zip)). 압축을 풀고, `AGENTS.md`가 바로 보이는 폴더의 이름을 내 프로젝트 이름으로 바꿉니다.
-   - 저장소를 살펴보거나 새 버전을 따라가려는 사람은 Git으로 받아도 됩니다. Git이 설치되어 있다면 터미널에서 아래 명령을 입력합니다. `git clone`은 저장소를 통째로 내 컴퓨터로 복사해 오는 명령이고, 명령을 입력한 위치에 `ai-project-template` 폴더가 생깁니다. 이렇게 받은 폴더는 이 저장소와 연결되어 있으니, 내 프로젝트로 쓸 폴더는 위의 ZIP으로 받습니다.
-     ```
-     git clone https://github.com/simmany/ai-project-template
-     ```
-2. 열기: ChatGPT Work, Claude Cowork, Codex, Claude Code 가운데 쓰는 AI 에이전트에서 이 폴더를 엽니다. 방법은 [1단계](help/step1_open-folder.md)에 있습니다.
-3. 맡기기: 아래처럼 보냅니다. 괄호 자리에 맡길 일을 적습니다.
+1. 압축을 풀어 `AGENTS.md`가 보이는 폴더를 한 업무에 하나씩 복제합니다. 첫 실행 전 원본은 따로 보관합니다.
+2. `input/`에 업무 배경이나 원자료를 넣습니다. `AGENTS.md`의 ‘프로젝트별 업무 원칙’에 우선순위를 적습니다. 기획서라면 정한 목차와 작가·독자 페르소나를 `rules/` 바로 아래에 둡니다.
+3. 에이전트에서 **이 폴더 하나**를 열고 읽기·쓰기 범위를 확인합니다. 공통 지침을 자동으로 읽지 않는 환경은 프로젝트 지침에 “이 폴더의 AGENTS.md를 먼저 읽고 따르세요.”를 넣습니다.
+4. [업무요청서](workflow/REQ-TEMPLATE.md)를 복사해 목표·참고 자료·요청 사항을 채우고 “REQ-001 실행해.”라고 보냅니다. 자료가 준비돼 있고 작성할 대상이 하나라면 “초안 작성해.”라고 바로 요청할 수도 있습니다.
 
-```
-AGENTS.md를 먼저 읽고, (맡길 일)을 진행해줘.
-```
+처음 쓰는 빈 프로젝트에는 업종별 목차와 페르소나가 없습니다. 준비된 파일로 바로 비교하려면 **[기획서 실습 A와 B](help/practice/README.md)** 중 하나를 별도 위치에 풀고 그 폴더만 엽니다. 템플릿을 쓰기 위한 공통 프로그램 설치는 필요하지 않습니다.
 
-작업이 끝나면 폴더를 봅니다. `workflow/`에 요청과 처리 결과의 기록이, `output/`에 결과물이, `_workspace/memory/status.md`에 지금 상태가 남습니다.
+## 작업 후 다섯 곳을 확인하세요
 
-프로젝트 하나에 폴더 하나를 씁니다. 다른 프로젝트를 시작할 때는 폴더를 새로 받습니다.
+| 확인하려는 것 | 예시 경로 |
+|---|---|
+| 내가 무엇을 맡겼는가 | `workflow/2026-12-20_REQ-001.md` |
+| 어떤 자료가 어느 부분에 반영됐고 무엇을 확인했는가 | `workflow/history/2026-12-20_RES-001.md`의 **적용한 컨텍스트**와 검증 결과 |
+| 내가 받을 초안·납품본은 어디에 있는가 | Git 사용 시 `output/기획서.md` · 미사용 시 `output/기획서_v1.0.0.md` |
+| 다음 사람이 고치려면 어떤 부분을 함께 봐야 하는가 | Git 사용 시 `blueprints/기획서.md` · 미사용 시 `blueprints/기획서_v1.0.0.md` |
+| 내일 어디서 이어서 할까 | [_workspace/memory/status.md](_workspace/memory/status.md) |
 
-## 단계별 안내
+확인 질문 하나로 시작해 보세요. “독자 페르소나가 반영됐다고 했는데, 그 독자의 판단에 필요한 정보가 초안 어느 문장이나 표에 있지?”
 
-처음이라면 `help/` 폴더의 안내를 1단계부터 따라 합니다. '교육 제안서'라는 예제로 해 보는 실습이고, 한 번에 다 하지 않아도 됩니다. 2단계까지만 해도 쓸 수 있습니다. 8단계는 개인·비서 에이전트를 쓰는 사람만 합니다.
+## 이전 판본으로 돌아가려면
 
-| 단계 | 하는 일 |
-| --- | --- |
-| [1단계](help/step1_open-folder.md) | 폴더를 에이전트에게 열어 주기 |
-| [2단계](help/step2_first-request.md) | 첫 요청 보내기 |
-| [3단계](help/step3_input.md) | 참고 자료를 `input/`에 넣기 |
-| [4단계](help/step4_rules.md) | 지켜야 할 규칙을 `rules/`에 두기 |
-| [5단계](help/step5_workflow.md) | `workflow/`에서 업무요청서 보고 쓰기 |
-| [6단계](help/step6_coding.md) | 코딩 요청 해 보기 |
-| [7단계](help/step7_context-memory.md) | Context와 Memory 관리 |
-| [8단계](help/step8_personal-agent.md) | 개인·비서 에이전트가 이 폴더를 읽게 하기 |
+**“기획서 예산표의 오타만 고쳐줘.”** 결과물의 현재 버전이 `1.2.3`이라면 정정본은 `1.2.4`입니다. 설계에 바뀐 내용이 없다면 설계서는 기존 판본을 그대로 사용합니다.
 
-안내는 GitHub 화면(github.com/simmany/ai-project-template)에서 읽으면 표와 링크가 제대로 보입니다. 받은 폴더의 파일을 메모장(Windows)이나 텍스트 편집기(Mac)로 열어도 내용은 같습니다. 이름이 `.md`로 끝나는 파일은 글자만 든 문서이고, `#`은 제목, `-`는 목록을 나타내는 표시입니다.
+| 관리 방식 | 정정 후 확인할 것 |
+|---|---|
+| Git으로 관리 | `output/기획서.md` 경로가 유지됩니다. RES에서 버전과 커밋 ID를 확인합니다. 커밋 대기 중이면 작업 완료와 이력 저장을 구분합니다. |
+| Git 미사용 | `output/기획서_v1.2.3.md`가 그대로 있고 `output/기획서_v1.2.4.md`가 새로 생깁니다. |
 
-막히면 [막혔을 때](help/troubleshooting.md)를 봅니다. 폴더를 연 뒤에는 에이전트에게 "help 폴더의 안내를 읽고, 내가 지금 무엇을 하면 되는지 알려줘."라고 물어도 됩니다.
+두 방식 모두 **기존 사용법이 깨지면 2.0.0, 호환되는 기능을 추가하면 1.3.0, 오류만 고치면 1.2.4**입니다. 세 예시의 출발점은 모두 1.2.3입니다. Git 없이 시작하는 첫 파일은 `_v1.0.0`을 붙입니다. 템플릿 자체의 버전과 업무 파일의 번호는 별개입니다.
 
-## 폴더 구성
+[버전 관리 규칙](rules/versioning.md) · [설계서와 결과물의 검수 기준](criteria/blueprint.md) · [기존 파일 이관](help/migration.md)
 
-```
-내 프로젝트/
-├── AGENTS.md            일하는 법. 에이전트가 읽습니다
-├── CLAUDE.md            Claude Code가 AGENTS.md를 읽게 하는 파일
-├── PERSONAL-AGENT.md    개인·비서 에이전트용 규칙 (8단계)
-├── rules/               지켜야 할 규칙. 내가 정합니다
-├── input/               참고 자료. 내가 넣습니다
-├── workflow/            작업 흐름. 요청과 처리 결과의 기록
-├── output/              결과물. AI가 만듭니다
-├── _workspace/          AI의 작업실. 중간 산출물과 기록
-├── help/                단계별 안내
-├── README.md            이 파일
-└── LICENSE
-```
+## 사람이 준비하는 네 가지
 
-`rules/`에는 코딩 기본 기준(`coding.md`)과 그 예제(`coding/` 폴더)가 미리 들어 있습니다. 코드를 만들어 달라고 하면 에이전트가 이 기준을 따르고, 계속 쓰는 코드는 `codebase/` 폴더를 만들어 그 안에 둡니다(6단계).
+| 구분 | 적어 보는 질문 | 위치 |
+|---|---|---|
+| 원칙 · Principle | 판단이 충돌하면 무엇을 우선할까? | [AGENTS.md](AGENTS.md) |
+| 규칙 · Rule | 어떤 행동과 제약을 지킬까? | [rules/](rules/) |
+| 절차 · Procedure | 어떤 순서와 방법을 반복할까? | [skills/](skills/) |
+| 기준 · Criteria | 무엇을 확인하면 결과를 받을 수 있을까? | [criteria/](criteria/) |
 
-`help/`, `README.md`, `LICENSE`는 템플릿의 안내와 라이선스입니다. 익숙해지면 지워도 됩니다. 이 폴더를 다른 사람에게 다시 나눠 줄 때는 `LICENSE`를 남겨 둡니다.
+반복할 지침과 이번 결과물의 설계를 구분합니다. [설계서 양식](blueprints/BLUEPRINT-TEMPLATE.md)은 결과물별로 채웁니다. 코딩에서는 화면·처리·저장·운영 조건을 따로 검토합니다. 비즈니스 문서에서는 독자의 질문과 근거, 결론이 어디서 연결되는지 남깁니다.
 
-## 버전과 라이선스
+## 폴더 운영
 
-- 지금 버전은 v1.10입니다. 바뀐 내용은 [릴리스](https://github.com/simmany/ai-project-template/releases)에 있습니다.
-- 예전 폴더 구성으로 만든 샘플 프로젝트는 [v1.6 시점의 저장소](https://github.com/simmany/ai-project-template/tree/v1.6/samples)에서 볼 수 있습니다.
-- MIT 라이선스입니다. 전문은 [LICENSE](LICENSE)에 있습니다. 저작권자: Su-Ho Yoo
+- `input/`에 원자료를 보관합니다. `workflow/`에 REQ를 두고 `workflow/history/`에 같은 날짜·번호의 RES를 보관합니다. [처리 결과 양식](workflow/RES-TEMPLATE.md)은 이력 폴더 밖에 있습니다.
+- `_workspace/`는 AI의 작업실입니다. `drafts/`는 조사·비교·실험·작성·검증 공간이고 `memory/status.md`는 최신 상태입니다.
+- `output/`에 사용자 전달본을 둡니다. `blueprints/`의 설계서와 함께 파일별로 버전을 관리합니다. 재사용 프로그램은 필요한 시점에 `codebase/<앱이름>/`를 만들어 관리합니다.
+- [tools/setup/](tools/setup/README.md)은 설치·환경 구성 관련 도구입니다. 에이전트 팀을 설계해 주는 [하네스의 설치 스크립트](tools/setup/harness.md)도 여기에 있습니다(선택). [기록 점검](tools/checks/README.md)은 선택 사항입니다.
+- [CLAUDE.md](CLAUDE.md)와 [GEMINI.md](GEMINI.md)는 공통 지침으로 연결합니다. [PERSONAL-AGENT.md](PERSONAL-AGENT.md)는 사람이 별도로 등록한 개인 에이전트가 사용합니다.
+- 같은 일을 처음부터 돌릴 때는 원본을 보존하고 **복제본의 `workflow/history/`만 비우면 요청 기록을 고치지 않고** 시작할 수 있습니다. 독립 비교에는 생성물·기억·설계서가 섞이지 않은 첫 실행 전 복제본과 새 세션을 사용합니다.
+
+## 단계별 실습
+
+| 단계 | 할 일 |
+|---|---|
+| [1. 프로젝트 열기](help/step1_open-folder.md) | 프로젝트와 실제 파일 접근 범위 확인 |
+| [2. 첫 요청](help/step2_first-request.md) | 대화로 업무를 맡기고 결과 찾기 |
+| [3. 원자료](help/step3_input.md) | 교육 요청서를 넣고 제안서 다듬기 |
+| [4. 업무 지침](help/step4_rules.md) | 목차, 작가와 독자, 절차와 검수 조건 준비 |
+| [5. 요청과 처리 결과](help/step5_workflow.md) | 상대경로와 실제 반영 증거 비교 |
+| [6. 코딩](help/step6_coding.md) | 계산 도구 제작과 기능 제거, 저장 방식 검토 |
+| [7. 맥락과 기억](help/step7_context-memory.md) | 이어 하기와 새로 실행하기 구분 |
+| [8. 개인 에이전트](help/step8_personal-agent.md) | 권한 등록, 확인·위임·후속 조치 |
+
+[문제 해결](help/troubleshooting.md) · [v1.10에서 옮기기](help/migration.md) · [실습 프로젝트](help/practice/README.md) · [산업 동향 보고서 예시](help/research-example.md) · [개편 설계안 최종본](help/ai-project-template_개편_설계안_v1.11.0.md) · [대화 도해 모음](help/mermaid.md) · [패키지 검증](help/verification.md)
+
+[원본 프로젝트](https://github.com/simmany/ai-project-template) · v1.10 기반의 v1.11.0 배포용 폴더 · [MIT License](LICENSE) · Copyright © 2026 Su-Ho Yoo

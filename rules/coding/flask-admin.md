@@ -1,11 +1,15 @@
 # Flask 관리 화면형 — 목록·등록·수정 폼 (Jinja2)
 
-`rules/coding.md`의 기본 기준으로 만들 때 참고하는 예제다. 사용자가 다른 방법을 정한 작업에는 쓰지 않는다.
+[코딩 규칙](../coding.md)에서 기술을 선택한 뒤에 참고한다.
 
-`sqlite.md`의 DB 함수와 `schema.sql`은 그대로 쓰고, 두 가지를 바꾼다.
+- **적용 조건**　폼 기반의 등록·수정과 상태 변경을 Flask와 Jinja2로 구현하기로 했다. 아래 코드는 로컬 실습용이다.
+- **다시 검토할 때**　역할별 승인·감사 이력·동시 편집·외부 공개가 필요하면 권한과 충돌 처리, 요청 검증, 데이터 소유자를 다시 설계한다.
+- **확인할 증거**　빈 제목과 없는 ID, 허용하지 않은 상태를 거절하고 기존 값이 보존되는지 확인한다. [코드 검수 기준](../../criteria/coding.md)과 함께 사용한다.
+
+아래 예시는 SQLite까지 선택한 경우다. 별도 `app.py`에서 `from flask import Flask`로 시작하고 아래 순서로 조합한다. `sqlite.md`에서 스키마를 만들고 DB 함수와 서버 실행부를 가져온다. 같은 URL의 JSON 예제 라우트를 함께 등록하지 않는다.
 
 1. `app = Flask(__name__)` — static 설정은 기본값으로 둔다
-2. JSON 대신 화면과 폼 처리 라우트를 쓴다
+2. DB 함수 아래에 다음 폼 라우트를 붙이고, 파일 마지막 실행부에서 `init_db()` 후 서버를 시작한다.
 
 ```python
 from flask import redirect, render_template, request, url_for
@@ -32,11 +36,13 @@ def notice_status(notice_id):
     status = request.form.get("status")
     if status not in STATUSES:
         return "잘못된 상태 값입니다", 400
-    db().execute(
+    cur = db().execute(
         "UPDATE notices SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
         (status, notice_id),
     )
     db().commit()
+    if cur.rowcount == 0:
+        return "없는 공고입니다", 404
     return redirect(url_for("notice_list"))
 ```
 

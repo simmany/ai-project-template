@@ -1,6 +1,10 @@
 # HTML 도구 — 한 장으로 끝나는 것
 
-`rules/coding.md`의 기본 기준으로 만들 때 참고하는 예제다. 사용자가 다른 방법을 정한 작업에는 쓰지 않는다.
+[코딩 규칙](../coding.md)에서 기술을 선택한 뒤에 참고한다.
+
+- **적용 조건**　사용자가 브라우저에서 자기 파일을 열어 검색하고 결과를 내려받는 방식으로 충분하다.
+- **다시 검토할 때**　중앙 원본, 접근 통제, 공동 편집, 예약 실행 또는 공용 비밀값이 필요해지면 경계를 다시 정한다.
+- **확인할 증거**　화면과 다운로드 행 수·순서, 정상 0건, 잘못된 입력 이후 이전 내용이 남지 않는지 확인한다. [코드 검수 기준](../../criteria/coding.md)과 함께 사용한다.
 
 `index.html` — CSV를 열어 표로 보고, 검색어로 거르고, 결과를 CSV로 내려받는다.
 
@@ -61,7 +65,8 @@ function parseCSV(text) {
     else if (c === "\n") { row.push(field); result.push(row); row = []; field = ""; }
     else if (c !== "\r") field += c;
   }
-  if (field !== "" || row.length > 0) { row.push(field); result.push(row); }
+  if (quoted) throw new Error("따옴표가 닫히지 않았습니다.");
+  if (field !== "" || row.length > 0 || text.endsWith('""')) { row.push(field); result.push(row); }
   return result;
 }
 
@@ -100,7 +105,21 @@ function render() {
 document.querySelector("#file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  const data = parseCSV(decode(await file.arrayBuffer()));
+  let data = [];
+  try {
+    data = parseCSV(decode(await file.arrayBuffer()));
+    if (data.length && (data[0].some(x => !x.trim()) ||
+        new Set(data[0]).size !== data[0].length ||
+        data.some(r => r.length !== data[0].length))) {
+      throw new Error("열 이름과 행별 열 수를 확인하세요.");
+    }
+  } catch (err) {
+    header = []; rows = [];
+    document.querySelector("#download").disabled = true;
+    document.querySelector("#message").textContent = err.message;
+    render();
+    return;
+  }
   // 새 파일을 열면 이전 내용은 지운다
   [header = [], ...rows] = data;
   document.querySelector("#message").textContent = data.length === 0 ? "빈 파일입니다." : "";
@@ -116,7 +135,7 @@ document.querySelector("#download").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = "result.csv";
+  a.download = "result_" + Date.now() + ".csv";
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -132,3 +151,5 @@ document.querySelector("#download").addEventListener("click", () => {
 ```
 python -m http.server 8000 --bind 127.0.0.1 --directory static
 ```
+
+브라우저에서 내려받는 시각별 파일은 검토용이다. 이를 `output/`에 전달본으로 추가할 때는 [버전 관리 규칙](../versioning.md)을 적용한다.

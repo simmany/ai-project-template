@@ -1,6 +1,10 @@
-# SQLite 더하기 — 저장이 필요할 때만
+# SQLite 예제 · 공고와 상태 저장
 
-`rules/coding.md`의 기본 기준으로 만들 때 참고하는 예제다. 사용자가 다른 방법을 정한 작업에는 쓰지 않는다.
+[코딩 규칙](../coding.md)에서 기술을 선택한 뒤에 참고한다.
+
+- **적용 조건**　대표 질의와 반례를 확인하고 파일 기반 내장 DB를 선택했다. 아래 위치와 스키마는 이 앱의 예시다.
+- **다시 검토할 때**　다중 쓰기, 가변 길이 관계, 추론, 운영 백업 및 가용성 요구가 달라지면 대안을 같은 조건으로 다시 비교한다.
+- **확인할 증거**　재시작 후 보존, 없는 ID, 변경 거부 시 원래 상태, 복구 방법을 확인한다. [코드 검수 기준](../../criteria/coding.md)과 함께 사용한다.
 
 `db/schema.sql`
 
@@ -60,7 +64,9 @@ def list_notices():
 @app.post("/api/notices")
 def create_notice():
     data = request.get_json(silent=True) or {}
-    title = (data.get("title") or "").strip()
+    if not isinstance(data, dict) or not isinstance(data.get("title"), str):
+        return jsonify(error="title 문자열이 필요합니다"), 400
+    title = data["title"].strip()
     if not title:
         return jsonify(error="title 값이 필요합니다"), 400
     cur = db().execute("INSERT INTO notices (title) VALUES (?)", (title,))
@@ -71,7 +77,7 @@ def create_notice():
 @app.patch("/api/notices/<int:notice_id>")
 def update_notice(notice_id):
     data = request.get_json(silent=True) or {}
-    status = data.get("status")
+    status = data.get("status") if isinstance(data, dict) else None
     if status not in STATUSES:
         return jsonify(error=f"status는 {', '.join(STATUSES)} 중 하나여야 합니다"), 400
     cur = db().execute(
@@ -84,12 +90,12 @@ def update_notice(notice_id):
     return jsonify(ok=True)
 ```
 
-실행부에서 서버를 켜기 전에 DB를 준비한다.
+원래 실행부를 아래 코드로 교체해 모든 라우트 뒤에 둔다. `db/` 안에 `schema.sql`을 먼저 준비한다.
 
 ```python
 if __name__ == "__main__":
     init_db()
-    app.run(host="127.0.0.1", port=5001, debug=True)
+    app.run(host="127.0.0.1", port=5001, debug=False)
 ```
 
 - 스크립트에서 SQLite를 쓸 때도 같다. `sqlite3.connect("db/app.db")`로 열고, 값은 `?` 자리에 넘긴다.

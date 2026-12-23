@@ -1,4 +1,4 @@
-"""Read-only check of one v1.11 project, using only Python's standard library."""
+"""Read-only check of one APT project, using only Python's standard library."""
 import re
 from datetime import date
 from pathlib import Path
@@ -6,7 +6,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REQ = re.compile(r"(\d{4}-\d{2}-\d{2})_REQ-(\d{3,})(?: .+)?\.md$")
 RES = re.compile(r"(\d{4}-\d{2}-\d{2})_RES-(\d{3,})\.md$")
-TITLES = ["# 목표 (Objective)", "# 참고 자료 (Context)", "# 요청 사항 (Instruction)"]
+# REQ의 절. 첫 이름이 지금 것이고, 둘째는 v1.11까지 쓰던 이름이다. 기준과 설계는 선택이고 자리를 따지지 않는다.
+SECTIONS = [("# 목표 (Objective)",), ("# 기준 (Criteria)",), ("# 설계 (Architecture)",),
+            ("# 컨텍스트 (Context)", "# 참고 자료 (Context)"),
+            ("# 지시사항 (Instruction)", "# 요청 사항 (Instruction)")]
+NEEDED = {0, 3, 4}
+INLINE = re.compile(r"# (처리 결과|AI Response|RES)\b")  # REQ 끝에 결과를 적던 예전 방식
 APPLIED = "### 적용한 컨텍스트 (Applied Context)"
 FIELDS = [APPLIED, "### 수행 내용", "### 주요 판단과 이유", "### 처리 결과",
           "### 결과물", "### 검증 결과", "### 남은 일"]
@@ -33,10 +38,9 @@ def check(root):
 
     required = ["AGENTS.md", "CLAUDE.md", "PERSONAL-AGENT.md",
                 "workflow/REQ-TEMPLATE.md", "workflow/RES-TEMPLATE.md",
-                "blueprints/BLUEPRINT-TEMPLATE.md", "_workspace/memory/status.md",
-                "rules/versioning.md"]
-    required.extend(a + "/" + b + ".md" for a in ("rules", "criteria", "skills")
-                    for b in ("coding", "document", "blueprint"))
+                "_workspace/memory/status.md", "rules/workflow.md", "rules/skills.md",
+                "rules/coding.md", "skills/prd-interview/SKILL.md",
+                "skills/document-interview/SKILL.md"]
     for name in required:
         if not (root / name).is_file():
             problem(root / name, "기본 파일을 찾지 못했습니다.")
@@ -79,11 +83,17 @@ def check(root):
         if key not in reqs:
             problem(path, "대응하는 REQ가 없습니다.")
     for key, (path, lines) in reqs.items():
-        if [s for s in lines if s.startswith("# ")] != TITLES:
-            problem(path, "REQ 세 제목과 순서 또는 이전 처리 결과의 이관 여부를 확인하세요.")
-        if TITLES[-1] not in lines:
+        heads = [x for x, s in enumerate(lines) if s.startswith("# ")]
+        known = [n for x in heads for n, names in enumerate(SECTIONS) if lines[x] in names]
+        if [n for n in known if n in NEEDED] != sorted(NEEDED):
+            problem(path, "REQ의 목표·컨텍스트·지시사항 절과 순서를 확인하세요.")
+        if any(INLINE.match(lines[x]) for x in heads):
+            problem(path, "REQ 안에 이전 방식의 처리 결과가 있습니다. 이관 여부를 확인하세요.")
+        start = next((x for x in heads if lines[x] in SECTIONS[-1]), None)
+        if start is None:
             continue
-        numbers = [int(m[1]) for s in lines[lines.index(TITLES[-1])+1:]
+        end = next((x for x in heads if x > start), len(lines))
+        numbers = [int(m[1]) for s in lines[start+1:end]
                    for m in [re.match(r"^(\d+)[.)](?:\s+\S|$)", s)] if m]
         if not numbers or len(numbers) != len(set(numbers)) or 0 in numbers:
             problem(path, "요청 번호를 확인하세요.")

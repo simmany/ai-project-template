@@ -16,6 +16,9 @@ APPLIED = "### 적용한 컨텍스트 (Applied Context)"
 FIELDS = [APPLIED, "### 수행 내용", "### 주요 판단과 이유", "### 처리 결과",
           "### 결과물", "### 검증 결과", "### 남은 일"]
 DATE = r"\d{4}-\d{2}-\d{2}"  # 이어 적은 기록의 제목에 붙는 날짜
+DESIGN = "skills/architecture-design"  # v1.12.3부터 있는 스킬. 흔적이 하나도 없는 예전 프로젝트에서는 보지 않는다
+DESIGN_FILES = ["SKILL.md", "references/README.md", "references/run-and-deliver.md",
+                "references/results.md", "references/state.md"]
 
 
 def visible(text):
@@ -44,6 +47,21 @@ def check(root):
     for name in required:
         if not (root / name).is_file():
             problem(root / name, "기본 파일을 찾지 못했습니다.")
+
+    def mentions(name, words=DESIGN):
+        try:
+            return words in (root / name).read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError):
+            return False
+
+    listed = mentions("rules/skills.md")
+    linked = mentions("rules/coding.md") or mentions("skills/prd-interview/SKILL.md", "architecture-design/SKILL.md")
+    if listed or linked or (root / DESIGN).is_dir():
+        if not listed:
+            problem(root / "rules/skills.md", "architecture-design 스킬이 등록되지 않았습니다.")
+        for name in DESIGN_FILES:
+            if not (root / DESIGN / name).is_file():
+                problem(root / DESIGN / name, "설계 스킬의 파일을 찾지 못했습니다.")
 
     def collect(folder, pattern, token):
         found = {}

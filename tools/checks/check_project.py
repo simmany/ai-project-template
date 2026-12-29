@@ -2,6 +2,7 @@
 import re
 from datetime import date
 from pathlib import Path
+from posixpath import normpath
 
 ROOT = Path(__file__).resolve().parents[2]
 REQ = re.compile(r"(\d{4}-\d{2}-\d{2})_REQ-(\d{3,})(?: .+)?\.md$")
@@ -34,6 +35,17 @@ def visible(text):
             yield line.rstrip()
 
 
+def numbered(lines):
+    return [int(m[1]) for s in lines for m in [re.match(r"^(\d+)[.)](?:\s+\S|$)", s)] if m]
+
+
+def registers(line):
+    """등록 표의 첫 칸에 있는 링크가 설계 스킬을 가리키는가. 링크는 rules/skills.md가 있는 자리에서 읽는다."""
+    cell = re.sub(r"`[^`]*`", "", line.split("|")[1]) if re.match(r" {0,3}\|", line) else ""
+    link = re.search(r"\[[^\]]*\]\(\s*<?([^\s<>)]+)", cell)
+    return bool(link) and normpath("rules/" + link[1].split("#")[0]) == DESIGN + "/SKILL.md"
+
+
 def check(root):
     errors, info = [], []
     def problem(path, message):
@@ -48,17 +60,22 @@ def check(root):
         if not (root / name).is_file():
             problem(root / name, "기본 파일을 찾지 못했습니다.")
 
-    def mentions(name, words=DESIGN):
+    def shown(name):
         try:
-            return words in (root / name).read_text(encoding="utf-8-sig")
+            return list(visible((root / name).read_text(encoding="utf-8-sig")))
         except (OSError, UnicodeError):
-            return False
+            return []
 
-    listed = mentions("rules/skills.md")
-    linked = mentions("rules/coding.md") or mentions("skills/prd-interview/SKILL.md", "architecture-design/SKILL.md")
-    if listed or linked or (root / DESIGN).is_dir():
+    def mentions(name, words):
+        return any(re.search(words, line) for line in shown(name))
+
+    listed = any(map(registers, shown("rules/skills.md")))
+    # 스킬을 넣은 흔적은 등록과 따로 본다. 잘못 적은 등록 행만 남아 있어도 흔적이다.
+    traced = (mentions("rules/skills.md", r"(?<![\w-])architecture-design(?![\w-])") or mentions("rules/coding.md", DESIGN)
+              or mentions("skills/prd-interview/SKILL.md", r"architecture-design/SKILL\.md"))
+    if listed or traced or (root / DESIGN).is_dir():
         if not listed:
-            problem(root / "rules/skills.md", "architecture-design 스킬이 등록되지 않았습니다.")
+            problem(root / "rules/skills.md", "architecture-design 스킬이 등록되지 않았습니다. 표의 링크가 ../" + DESIGN + "/SKILL.md인지 확인하세요.")
         for name in DESIGN_FILES:
             if not (root / DESIGN / name).is_file():
                 problem(root / DESIGN / name, "설계 스킬의 파일을 찾지 못했습니다.")
@@ -104,15 +121,21 @@ def check(root):
         heads = [x for x, s in enumerate(lines) if s.startswith("# ")]
         known = [n for x in heads for n, names in enumerate(SECTIONS) if lines[x] in names]
         if [n for n in known if n in NEEDED] != sorted(NEEDED):
-            problem(path, "REQ의 목표·컨텍스트·지시사항 절과 순서를 확인하세요.")
+            problem(path, "REQ의 목표·컨텍스트·지시사항 절과 순서를 확인하세요. 옮겨 적은 글에 같은 제목이 있으면 코드 블록으로 감싸세요.")
         if any(INLINE.match(lines[x]) for x in heads):
             problem(path, "REQ 안에 이전 방식의 처리 결과가 있습니다. 이관 여부를 확인하세요.")
         start = next((x for x in heads if lines[x] in SECTIONS[-1]), None)
         if start is None:
             continue
-        end = next((x for x in heads if x > start), len(lines))
-        numbers = [int(m[1]) for s in lines[start+1:end]
-                   for m in [re.match(r"^(\d+)[.)](?:\s+\S|$)", s)] if m]
+        later = [x for x in heads if x > start] + [len(lines)]
+        numbers, copied = numbered(lines[start+1:later[0]]), False
+        for x, y in zip(later, later[1:]):  # 옮겨 적은 글의 제목 뒤로 번호가 이어지면 그것도 요청이다. 따로 둔 기준·설계 절의 번호는 아니다
+            if INLINE.match(lines[x]):
+                break
+            copied = copied or lines[x] not in SECTIONS[1] + SECTIONS[2]
+            more = numbered(lines[x+1:y])
+            if copied and numbers and more[:1] == [numbers[-1] + 1]:
+                numbers += more
         if not numbers or len(numbers) != len(set(numbers)) or 0 in numbers:
             problem(path, "요청 번호를 확인하세요.")
         recorded = set()

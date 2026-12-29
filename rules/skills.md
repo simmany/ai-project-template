@@ -10,4 +10,4 @@ APT가 제공하는 스킬이다. 자동으로 불러와지지 않으니 아래 
 |---|---|
 | [prd-interview](../skills/prd-interview/SKILL.md) | 프로젝트의 목표·기준과 유지할 제약이 정해지지 않았을 때 사람이 정하도록 돕고, 확인받은 내용을 project/에 적는다. 작은 요청 하나에는 쓰지 않는다. |
 | [document-interview](../skills/document-interview/SKILL.md) | 여러 장짜리 문서의 목차, 작가 페르소나, 독자 페르소나를 사람에게 물어 project/에 적는다. 이미 정해져 있으면 쓰지 않는다. |
-| [architecture-design](../skills/architecture-design/SKILL.md) | 사람이 설계를 요청했거나, 계속 쓸 프로그램의 골격을 정하거나 기존 설계의 전제를 다시 검토해야 할 때 쓴다. 설계 검토를 따로 요청받지 않았고 기존 결정으로 이번 요구를 충족하면 구현을 위해 다시 실행하지 않는다. |
+| [architecture-design](../skills/architecture-design/SKILL.md) | 사람이 설계를 요청했거나, 계속 쓸 프로그램을 새로 만들거나, 함께 쓰기·저장 방식·예약 실행·외부 공개가 달라져 기존 설계를 다시 봐야 할 때 쓴다. 정해 둔 설계로 충분한 구현과 수정에는 쓰지 않는다. |

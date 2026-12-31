@@ -17,12 +17,13 @@ DESTINATIONS=(".claude/skills/harness" ".claude/skills/harness-evolve")
 USAGE="사용법: bash install-revfactory-harness.command [프로젝트 경로] [--yes]"
 
 set -u
+ARG_COUNT=$#
 YES=0
 TARGET_ARG=""
 
 wait_enter() {
   # 사람이 터미널에서 실행했을 때(두 번 눌러 연 창 포함) 결과를 읽을 수 있게 기다립니다.
-  if [ -t 0 ]; then read -r -p $'\n엔터를 누르면 끝납니다. ' _ || true; fi
+  if [ "$ARG_COUNT" -eq 0 ] && [ -t 0 ]; then read -r -p $'\n엔터를 누르면 끝납니다. ' _ || true; fi
 }
 
 stop() {
@@ -34,6 +35,7 @@ stop() {
 
 for arg in "$@"; do
   case "$arg" in
+    -h|--help) printf '%s\n' "$USAGE"; exit 0 ;;
     --yes) YES=1 ;;
     -*) stop "$USAGE" ;;
     *) [ -z "$TARGET_ARG" ] || stop "$USAGE"; TARGET_ARG=$arg ;;
@@ -50,23 +52,23 @@ if [ -n "$TARGET_ARG" ]; then
 elif [[ "$HERE" == */.apt/tools/setup ]]; then
   TARGET=$(cd "$HERE/../../.." && pwd -P)
 else
-  TARGET=$HERE
+  TARGET=$(pwd -P)
 fi
 
 # ③ 이미 설치돼 있으면 덮어쓰지 않고 멈춤
 for destination in "${DESTINATIONS[@]}"; do
   if [ -e "$TARGET/$destination" ]; then
     stop "이미 있습니다: $destination
-다시 설치하려면 이 폴더를 지운 뒤 실행하세요. 프로젝트는 변경되지 않았습니다."
+다시 설치하려면 기존 폴더를 프로젝트 밖에 보관한 뒤 실행하세요. 프로젝트는 변경되지 않았습니다."
   fi
 done
 
-# ④ CLAUDE.md 점검: Claude Code는 CLAUDE.md가 있으면 AGENTS.md를 읽지 않습니다.
+# ④ CLAUDE.md 점검: 공통 지침을 불러오는 한 줄이 있는지 살핍니다.
 #    하네스가 나중에 CLAUDE.md를 만들어도 AGENTS.md가 계속 읽히도록 미리 연결해 둡니다.
 MAKE_CLAUDE_MD=0
 MISSING_IMPORT=0
 if [ -e "$TARGET/AGENTS.md" ] && [ ! -e "$TARGET/CLAUDE.md" ]; then MAKE_CLAUDE_MD=1; fi
-if [ -e "$TARGET/AGENTS.md" ] && [ -f "$TARGET/CLAUDE.md" ] && ! grep -qF "@AGENTS.md" "$TARGET/CLAUDE.md"; then MISSING_IMPORT=1; fi
+if [ -e "$TARGET/AGENTS.md" ] && [ -f "$TARGET/CLAUDE.md" ] && ! grep -Eq '^[[:space:]]*@(\./)?AGENTS\.md[[:space:]]*$' "$TARGET/CLAUDE.md"; then MISSING_IMPORT=1; fi
 
 # ⑤ 할 일 미리 보여주고 확인 (y 외에는 모두 취소)
 printf '\n설치 대상 프로젝트: %s\n\n' "$TARGET"
@@ -77,7 +79,7 @@ if [ "$MAKE_CLAUDE_MD" -eq 1 ]; then
   printf '  새로 만들 파일: CLAUDE.md  (내용: @AGENTS.md → 기존 AGENTS.md를 계속 읽게 함)\n'
 fi
 if [ "$MISSING_IMPORT" -eq 1 ]; then
-  printf '\n  주의: CLAUDE.md에 @AGENTS.md가 없어 AGENTS.md가 무시됩니다.\n'
+  printf '\n  주의: CLAUDE.md에서 공통 지침을 불러오는 줄을 찾지 못했습니다.\n'
   printf '        설치 후 CLAUDE.md 맨 위에 @AGENTS.md 한 줄을 직접 추가하세요.\n'
 fi
 if [ "$YES" -eq 1 ]; then

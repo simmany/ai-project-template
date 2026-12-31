@@ -8,9 +8,10 @@ rem
 rem Double-click: installs into the project that contains this file
 rem               (three folders above .apt\tools\setup).
 rem From a terminal:
-rem   .apt\tools\setup\install-revfactory-codex-harness.cmd [project folder] [--yes]
-rem   --yes : install without asking. An AI agent first runs this file without --yes,
-rem           shows the output to the person, and adds --yes only after the person
+rem   .apt\tools\setup\install-revfactory-codex-harness.cmd [project folder] [--yes=TOKEN]
+rem   --yes=TOKEN : install without asking, only if the source commit, target and
+rem           preview still match. An AI agent first runs this file without --yes,
+rem           shows the output to the person, and adds it only after the person
 rem           answers to install.
 rem
 rem Source: https://github.com/revfactory/codex-harness
@@ -19,6 +20,8 @@ setlocal EnableExtensions DisableDelayedExpansion
 set "PY_FILE=%~dp0install-revfactory-codex-harness.py"
 set "NO_ARGS=1"
 if not "%~1"=="" set "NO_ARGS=0"
+if /i "%~1"=="-h" goto help
+if /i "%~1"=="--help" goto help
 if not exist "%PY_FILE%" goto no_py_file
 
 rem (1) Python launcher "py" (installed with Python from python.org)
@@ -47,6 +50,11 @@ if not defined UV goto no_python
 echo uv: %UV%
 "%UV%" run --python ">=3.11" "%PY_FILE%" %*
 goto finish
+
+:help
+echo Usage: install-revfactory-codex-harness.cmd [project folder] [--yes=TOKEN]
+set "CODE=0"
+goto end
 
 :no_python
 echo.

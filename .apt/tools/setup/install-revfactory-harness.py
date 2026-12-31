@@ -47,6 +47,10 @@ def main():
         except (UnicodeError, LookupError, TypeError):
             stream.reconfigure(line_buffering=True, encoding="utf-8", errors="replace")
 
+    if "-h" in sys.argv[1:] or "--help" in sys.argv[1:]:
+        print(__doc__)
+        return
+
     # ① 준비물 점검
     if sys.version_info < (3, 10):
         stop("Python 3.10 이상이 필요합니다.")
@@ -56,9 +60,6 @@ def main():
     # ② 설치할 폴더 확인 (경로를 안 주면 이 파일이 들어 있는 프로젝트, 그 밖에는 지금 터미널이 있는 폴더)
     yes = "--yes" in sys.argv[1:]
     args = [a for a in sys.argv[1:] if a != "--yes"]
-    if "-h" in args or "--help" in args:
-        print(__doc__)
-        return
     if len(args) > 1 or any(a.startswith("-") for a in args):
         stop(USAGE)
     here = Path(__file__).resolve().parent
@@ -70,15 +71,16 @@ def main():
     # ③ 이미 설치돼 있으면 덮어쓰지 않고 멈춤
     for destination in SKILLS.values():
         if (target / destination).exists():
-            stop(f"이미 있습니다: {destination}\n다시 설치하려면 이 폴더를 지운 뒤 실행하세요. 프로젝트는 변경되지 않았습니다.")
+            stop(f"이미 있습니다: {destination}\n다시 설치하려면 기존 폴더를 프로젝트 밖에 보관한 뒤 실행하세요. 프로젝트는 변경되지 않았습니다.")
 
-    # ④ CLAUDE.md 점검: Claude Code는 CLAUDE.md가 있으면 AGENTS.md를 읽지 않습니다.
+    # ④ CLAUDE.md 점검: 공통 지침을 불러오는 한 줄이 있는지 살핍니다.
     #    하네스가 나중에 CLAUDE.md를 만들어도 AGENTS.md가 계속 읽히도록 미리 연결해 둡니다.
     agents_md = target / "AGENTS.md"
     claude_md = target / "CLAUDE.md"
     make_claude_md = agents_md.exists() and not claude_md.exists()
     missing_import = (agents_md.exists() and claude_md.exists()
-                      and "@AGENTS.md" not in claude_md.read_text(encoding="utf-8", errors="ignore"))
+                      and not any(line.strip() in ("@AGENTS.md", "@./AGENTS.md")
+                                  for line in claude_md.read_text(encoding="utf-8-sig", errors="ignore").splitlines()))
 
     # ⑤ 할 일 미리 보여주고 확인 (y 외에는 모두 취소)
     print(f"\n설치 대상 프로젝트: {target}\n")
@@ -87,7 +89,7 @@ def main():
     if make_claude_md:
         print("  새로 만들 파일: CLAUDE.md  (내용: @AGENTS.md → 기존 AGENTS.md를 계속 읽게 함)")
     if missing_import:
-        print("\n  주의: CLAUDE.md에 @AGENTS.md가 없어 AGENTS.md가 무시됩니다.")
+        print("\n  주의: CLAUDE.md에서 공통 지침을 불러오는 줄을 찾지 못했습니다.")
         print("        설치 후 CLAUDE.md 맨 위에 @AGENTS.md 한 줄을 직접 추가하세요.")
     try:
         reply = "y" if yes else input("\n설치를 진행할까요? [y/N] ")

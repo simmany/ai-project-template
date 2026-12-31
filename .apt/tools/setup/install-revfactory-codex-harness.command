@@ -7,22 +7,23 @@
 #
 # 두 번 눌러 실행하면 이 파일이 들어 있는 프로젝트(.apt/tools/setup/의 세 단계 위 폴더)에 설치합니다.
 # 터미널에서 실행할 때:
-#   bash .apt/tools/setup/install-revfactory-codex-harness.command [프로젝트 경로] [--yes]
-#   --yes : 묻지 않고 설치합니다. AI 에이전트는 먼저 --yes 없이 실행해 사람에게 보여 주고,
+#   bash .apt/tools/setup/install-revfactory-codex-harness.command [프로젝트 경로] [--yes=확인값]
+#   --yes=확인값 : 원본 커밋, 대상 폴더, 설치 미리보기가 모두 같을 때만 묻지 않고 설치합니다. AI 에이전트는 먼저 --yes 없이 실행해 사람에게 보여 주고,
 #           사람이 설치하라고 답한 뒤에만 붙입니다.
 #
 # 준비물: Git, Python 3.11 이상 또는 uv
 # 원본: https://github.com/revfactory/codex-harness
 
-USAGE="사용법: bash install-revfactory-codex-harness.command [프로젝트 경로] [--yes]"
+USAGE="사용법: bash install-revfactory-codex-harness.command [프로젝트 경로] [--yes=확인값]"
 
 set -u
+ARG_COUNT=$#
 YES=""
 TARGET_ARG=""
 
 wait_enter() {
   # 사람이 터미널에서 실행했을 때(두 번 눌러 연 창 포함) 결과를 읽을 수 있게 기다립니다.
-  if [ -t 0 ]; then read -r -p $'\n엔터를 누르면 끝납니다. ' _ || true; fi
+  if [ "$ARG_COUNT" -eq 0 ] && [ -t 0 ]; then read -r -p $'\n엔터를 누르면 끝납니다. ' _ || true; fi
 }
 
 stop() {
@@ -33,7 +34,8 @@ stop() {
 
 for arg in "$@"; do
   case "$arg" in
-    --yes) YES="--yes" ;;
+    -h|--help) printf '%s\n' "$USAGE"; exit 0 ;;
+    --yes=*) [ -z "$YES" ] || stop "$USAGE"; YES=$arg ;;
     -*) stop "$USAGE" ;;
     *) [ -z "$TARGET_ARG" ] || stop "$USAGE"; TARGET_ARG=$arg ;;
   esac
@@ -49,7 +51,7 @@ if [ -n "$TARGET_ARG" ]; then
 elif [[ "$HERE" == */.apt/tools/setup ]]; then
   TARGET=$(cd "$HERE/../../.." && pwd -P)
 else
-  TARGET=$HERE
+  TARGET=$(pwd -P)
 fi
 
 # ① Python 3.11 이상 찾기 (Xcode 도구가 없으면 /usr/bin/python3은 설치 창을 띄우므로 건너뜁니다)
@@ -76,11 +78,11 @@ fi
 # ③ 실행
 if [ -n "$PYTHON" ]; then
   printf 'Python: %s\n' "$PYTHON"
-  "$PYTHON" "$PY_FILE" "$TARGET" $YES
+  "$PYTHON" "$PY_FILE" "$TARGET" ${YES:+"$YES"}
   code=$?
 elif [ -n "$UV" ]; then
   printf 'uv: %s\n' "$UV"
-  "$UV" run --python '>=3.11' "$PY_FILE" "$TARGET" $YES
+  "$UV" run --python '>=3.11' "$PY_FILE" "$TARGET" ${YES:+"$YES"}
   code=$?
 else
   stop "Python 3.11 이상이나 uv가 필요합니다. 프로젝트는 변경되지 않았습니다.

@@ -22,6 +22,8 @@ set "TARGET_ARG="
 :args
 if "%~1"=="" goto args_done
 set "NO_ARGS=0"
+if /i "%~1"=="-h" goto help
+if /i "%~1"=="--help" goto help
 if /i "%~1"=="--yes" goto arg_yes
 set "ARG=%~1"
 if "%ARG:~0,1%"=="-" goto usage
@@ -44,7 +46,7 @@ if defined TARGET_ARG goto target_from_arg
 for %%I in ("%~dp0.") do set "HERE_NAME=%%~nxI"
 for %%I in ("%~dp0..") do set "PARENT_NAME=%%~nxI"
 for %%I in ("%~dp0..\..") do set "TOP_NAME=%%~nxI"
-set "TARGET=%~dp0."
+set "TARGET=%CD%"
 if /i "%HERE_NAME%"=="setup" if /i "%PARENT_NAME%"=="tools" if /i "%TOP_NAME%"==".apt" set "TARGET=%~dp0..\..\.."
 goto target_check
 :target_from_arg
@@ -63,7 +65,8 @@ set "MAKE_CLAUDE_MD=0"
 set "MISSING_IMPORT=0"
 if not exist "%TARGET%\AGENTS.md" goto claude_md_done
 if not exist "%TARGET%\CLAUDE.md" goto claude_md_make
-findstr /l /c:"@AGENTS.md" "%TARGET%\CLAUDE.md" >nul 2>nul
+findstr /l /b /c:"@AGENTS.md" "%TARGET%\CLAUDE.md" >nul 2>nul
+if errorlevel 1 findstr /l /b /c:"@./AGENTS.md" "%TARGET%\CLAUDE.md" >nul 2>nul
 if errorlevel 1 set "MISSING_IMPORT=1"
 goto claude_md_done
 :claude_md_make
@@ -78,7 +81,7 @@ echo   Skill to copy : .claude\skills\harness
 echo   Skill to copy : .claude\skills\harness-evolve
 if "%MAKE_CLAUDE_MD%"=="1" echo   New file      : CLAUDE.md  (content: @AGENTS.md, so AGENTS.md keeps being read)
 if "%MISSING_IMPORT%"=="1" echo.
-if "%MISSING_IMPORT%"=="1" echo   Note: CLAUDE.md has no @AGENTS.md line, so AGENTS.md is ignored.
+if "%MISSING_IMPORT%"=="1" echo   Note: Could not find the shared instructions import in CLAUDE.md.
 if "%MISSING_IMPORT%"=="1" echo         After installing, add the line @AGENTS.md at the top of CLAUDE.md.
 if "%YES%"=="1" goto install
 set "REPLY="
@@ -119,6 +122,10 @@ echo Start a new Claude Code session in this project and ask it to build a harne
 echo (for example, type /harness).
 goto end_ok
 
+:help
+echo Usage: install-revfactory-harness.cmd [project folder] [--yes]
+goto end_ok
+
 :usage
 echo.
 echo Usage: install-revfactory-harness.cmd [project folder] [--yes]
@@ -135,7 +142,7 @@ goto end_fail
 :already
 echo.
 echo Already installed: .claude\skills\harness or .claude\skills\harness-evolve
-echo To reinstall, delete that folder first. Nothing was changed.
+echo To reinstall, move that folder outside the project first. Nothing was changed.
 goto end_fail
 :clone_failed
 rmdir /s /q "%TEMP_DIR%" >nul 2>nul
